@@ -1,36 +1,60 @@
-# 🎓 AI 幫你監 — 中原選課課綱摘要 Chrome Extension
+# CYCUPICKAS｜AI 幫你監 — 中原選課課綱摘要與安全擴充套件
 
-在中原大學選課的課程列表旁加上「AI 幫你監」按鈕，一鍵展開這門課的**課綱摘要卡**：課程在教什麼、怎麼評分、需要什麼先備知識、會有哪些作業或報告，不用再一門一門點進課綱慢慢找。
+**把分散在課綱分頁的評分、先備知識與作業資訊整合至選課列表，並以離線規則解析與最小權限邊界保護學生隱私。**｜中原大學第四屆解決未來問題能力競賽季軍作品
 
-> 本作品是原型：不是選課系統，也不代選課。目前只在本機的 FAKE HTML Demo 課程列表上運作，讀取的是預先整理好的本地摘要 JSON。
-
----
-
-## 😩 解決的問題
-
-學生選課時，常要逐一點開課綱才看得到課程內容、評分方式、先備知識與可能的產出。本工具把公開課綱中**已經存在**的資訊整理到課程列表同一頁，減少來回點擊與遺漏。
+> **定位與限制**：本作品為受控本機 Demo 原型（非校方正式選課系統，也不代選課）。目前僅於本機 `fake_selection_system.html` 運作，讀取預先驗證與整理的本地 `course_summaries.json`，執行期不呼叫外部 LLM API。
 
 ---
 
-## ✨ 功能
+## 專案概述（Project Overview）
 
-| 功能 | 說明 |
-|---|---|
-| 📋 課綱摘要卡 | 白話摘要、評分方式、先備知識、課程產出（報告、考試、作業等） |
-| ⚖️ 課程比較 | 把課程加入比較，最多同時比較 3 門 |
-| 🔎 快速篩選 | 一鍵篩出「沒報告」「沒考試」「沒作業」的課 |
-| 🌐 補充搜尋 | 產生 Google 搜尋連結，讓學生自己查評價（不爬任何評論網站） |
-| ✍️ 人工修正 | 自動解析不到的課，可在 `manual_overrides.json` 手動補上 |
+中原大學學生選課時，往往需要逐一點開每一門課的獨立課綱頁面，才能確認課程內容、評分比例、先備知識與報告／考試負擔。**CYCUPICKAS（AI 幫你監）**透過離線課綱抽取管線與 Chrome Manifest V3 擴充功能，直接在選課列表旁提供「一鍵展開摘要卡」、「最多 3 門課並列比較」與「免報告／免考試／免作業快速篩選」。
 
-本版本使用**規則式解析**，不呼叫 Gemini、OpenAI 或任何 LLM API。
+**設計原則**：
+
+- **離線優先、零即時外連**：課綱擷取與解析全數於離線 Python 管線完成，瀏覽器擴充功能僅讀取本地打包 JSON。
+- **確定性規則解析**：使用規則式解析與人工覆核（`manual_overrides.json`），不於選課當下依賴外部 LLM API。
+- **最小權限邊界**：Chrome MV3 僅申請 `activeTab`，且 `content_scripts` 與 `web_accessible_resources` 嚴格限定本機 Demo 頁面。
+- **誠實標示**：未解析到評分表格或課綱尚未解析之欄位，明確標示「尚未成功解析」，不以猜測填充。
 
 ---
 
-## 📸 系統畫面
+## 研究背景與開發目的（Motivation & Purpose）
 
-> 以下截圖來自本機 FAKE Demo 頁與載入的 Extension；頁面上的學號已遮蔽。
+傳統大學選課介面只呈現課名、學分、教師與時間，學生若想評估學習負荷或先修條件，必須開啟大量分頁逐一比對，不僅耗時，也容易遺漏「有期末報告或特定先修要求」的關鍵資訊。
 
-**課綱摘要卡**：點課程列旁的「AI 幫你監」展開
+同時，若將選課頁面內容直接傳送給第三方雲端 AI 擴充功能，可能導致學號、已選課程與個人學習規劃外洩。因此本專案的目標是在**不回傳任何學生瀏覽紀錄與選課資料**的前提下，以離線前處理結合最小權限擴充套件，提供即時、可核對的選課決策輔助。
+
+---
+
+## 主要功能（Key Features）
+
+| 功能 | 說明 | 狀態 |
+|---|---|---|
+| 課綱摘要卡注入 | 於課程列旁展開白話摘要、評分方式、先備知識與課程產出 | Implemented |
+| 跨課程並列比較 | 支援同時將最多 3 門課程加入比較面板並排檢視 | Implemented |
+| 條件快速篩選 | 一鍵篩選「沒報告」、「沒考試」、「沒作業」之課程 | Implemented |
+| 離線課綱抽取管線 | `excel_to_course_seed` → URL 驗證 → HTML 解析 → JSON 驗證 | Implemented |
+| 人工覆核機制 | 針對特殊格式課綱透過 `manual_overrides.json` 補齊並標記 | Implemented |
+| 補充搜尋連結 | 產生公開 Google 搜尋連結供自行查詢評價（不爬任何評論網站） | Implemented |
+
+---
+
+## 沒有 CYCUPICKAS vs 有 CYCUPICKAS（Before vs After）
+
+| 面向 | 沒有 CYCUPICKAS（傳統選課流程） | 有 CYCUPICKAS（本系統設計） |
+|---|---|---|
+| **課綱查閱效率** | 須逐一點開各門課課綱分頁，來回切換尋找評分與作業要求 | 在課程列表同頁一鍵展開結構化摘要卡，即時掌握重點 |
+| **多課比較方式** | 靠人工記憶或另開 Excel／筆記抄寫比較 | 內建最多 3 門課程並列比較面板，評分與產出一目了然 |
+| **篩選負擔條件** | 無法直接篩選「無期末考」或「無分組報告」的課程 | 一鍵套用「沒報告／沒考試／沒作業」快速篩選 |
+| **資料隱私與外連** | 若使用一般雲端 AI 擴充功能，頁面 DOM 與選課資訊恐送往外部伺服器 | 執行期完全離線，僅讀取擴充套件內附 JSON，不上傳個人瀏覽與選課紀錄 |
+| **權限與信任邊界** | 過度授權之擴充功能可存取所有網站 Cookie 與頁面資料 | Manifest V3 僅申請 `activeTab` 且限制本機受控網址 |
+
+---
+
+## 系統畫面（Screenshots）
+
+> 以下截圖來自本機受控 Demo 頁與載入的 Chrome Extension（學號資訊已遮蔽）。
 
 ![課綱摘要卡](docs/screenshots/summary-card.jpg)
 
@@ -40,145 +64,55 @@
 
 ---
 
-## 🏗️ 資料處理流程
+## 系統架構與流程設計（Architecture & Workflows）
 
-```mermaid
-flowchart LR
-    X["課程資料.xls / .csv"] -->|excel_to_course_seed.py| S["course_seed.json"]
-    S -->|verify_syllabus_urls.py| U["課綱網址驗證結果"]
-    U -->|fetch_syllabus_html.py| H["課綱 HTML"]
-    H -->|parse_syllabus_html.py| P["syllabus_parsed.json"]
-    P --> B["build_course_summaries.py"]
-    O["manual_overrides.json<br/>人工修正"] --> B
-    B --> J["course_summaries.json"]
-    J -->|validate_course_summaries.py| J
-    J --> E["Chrome Extension<br/>注入摘要卡"]
-```
+### 系統與離線安全架構
 
-所有資料都在本機處理好，瀏覽器端只讀取 Extension 內附的 JSON。更多說明見 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+![CYCUPICKAS 系統與離線安全架構](docs/diagrams/system-architecture.svg)
+
+### 離線資料管線與選課輔助流程
+
+![CYCUPICKAS 離線資料管線與選課輔助流程](docs/diagrams/core-workflow.svg)
 
 ---
 
-## 🚀 快速展示
+## 資安與隱私防護設計（Security & Privacy Controls）
 
-給展示人員的逐步操作說明：[docs/USER_GUIDE.md](docs/USER_GUIDE.md)。
+| 防護層面 | 實作機制與邊界 | 對應模組／檔案 |
+|---|---|---|
+| **Manifest V3 最小權限** | 僅申請 `activeTab`，不請求全域 `<all_urls>`、`cookies` 或 `storage` 遠端存取權限 | [`extension/manifest.json`](extension/manifest.json) |
+| **受限注入與資源白名單** | `content_scripts` 僅於 `/fake_selection_system.html` 觸發；`web_accessible_resources` 僅開放兩份摘要 JSON | [`extension/manifest.json`](extension/manifest.json)、[`extension/content.js`](extension/content.js) |
+| **離線資料來源驗證** | 抓取課綱前先透過 `verify_syllabus_urls.py` 檢查目標 URL 與回應格式，再執行解析與 `validate_course_summaries.py` 結構驗證 | [`tools/verify_syllabus_urls.py`](tools/verify_syllabus_urls.py)、[`tools/validate_course_summaries.py`](tools/validate_course_summaries.py) |
+| **零外部 LLM 與零追蹤** | 執行期不呼叫 Gemini / OpenAI 等外部 API，不蒐集使用者點擊、學號或選課紀錄 | [`extension/content.js`](extension/content.js) |
 
-### 1. 安裝 Chrome Extension
+> **已知限制**：目前僅於本機模擬選課頁驗證，尚未對接校方正式選課系統（避免未授權存取或干擾正式環境）；未成功解析之欄位依賴 `tools/manual_overrides.json` 人工補齊。詳見 [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) 與 [`docs/PRIVACY.md`](docs/PRIVACY.md)。
 
-1. 開啟 Chrome `chrome://extensions/`
-2. 開啟右上角「開發人員模式」
-3. 點「載入未封裝項目」
-4. 選擇本專案的 `extension/` 資料夾
+---
 
-### 2. 啟動 Demo 頁
+## 快速開始（Quick Start）
+
+### 1. 載入 Chrome Extension
+
+1. 開啟 Chrome `chrome://extensions/`並開啟右上角「開發人員模式」。
+2. 點選「載入未封裝項目」，選擇專案內的 `extension/` 資料夾。
+
+### 2. 啟動本機 Demo 頁面
 
 ```bash
 python -m http.server 8765    # 或 npm run serve
 ```
 
-打開 http://localhost:8765/demo/fake_selection_system.html 。頁面本身會載入完整課程表格，摘要、比較與篩選則由 Extension 注入。
+開啟 `http://localhost:8765/demo/fake_selection_system.html` 即可測試摘要卡、課程比較與快速篩選（若無法載入擴充功能，可開啟 `demo/integrated_backup.html` 檢視相同資料）。
 
-### 3. 操作
-
-1. 點課程列旁的「AI 幫你監」
-2. 展開摘要卡，查看摘要、評分方式、先備知識、課程產出與補充搜尋
-3. 試試上方的篩選按鈕，或把幾門課加入比較
-
-Extension 無法載入時，可以直接開 `demo/integrated_backup.html`，它會顯示同一批摘要資料。
-
----
-
-## 🔧 更新課程資料
-
-### 1. 放入課程資料
-
-把 `課程資料.xls` 放到 `tools/raw/excel/`。如果 Python 沒有舊版 `.xls` 的讀取引擎，可以用 Excel 另存成 CSV（或安裝 `xlrd`）。
-
-### 2. 依序執行處理工具
-
-`excel_to_course_seed.py` 會保留 `courseCode` 作為頁面比對代碼，並用 Excel 的「課程代碼」產生 `opCode` 與課綱網址。
+### 3. 驗證與離線管線測試
 
 ```bash
-python tools/excel_to_course_seed.py --input tools/raw/excel/課程資料.csv --year-term 1142 --output extension/data/course_seed.json
-python tools/verify_syllabus_urls.py --input extension/data/course_seed.json --output tools/output/syllabus_url_check.json
-python tools/fetch_syllabus_html.py --input extension/data/course_seed.json --check tools/output/syllabus_url_check.json --output-dir tools/raw/syllabus_html
-python tools/parse_syllabus_html.py --input-dir tools/raw/syllabus_html --output tools/output/syllabus_parsed.json
-python tools/build_course_summaries.py --seed extension/data/course_seed.json --parsed tools/output/syllabus_parsed.json --overrides tools/manual_overrides.json --output extension/data/course_summaries.json
-python tools/validate_course_summaries.py extension/data/course_summaries.json
-```
-
-### 3. 人工修正
-
-編輯 `tools/manual_overrides.json`，再重跑 `build_course_summaries.py` 與 `validate_course_summaries.py`：
-
-```json
-{
-  "MI123H": {
-    "plainSummary": "本課介紹資訊管理概念、企業流程與資訊系統應用。",
-    "prerequisites": "課綱未明確要求。",
-    "courseOutputs": ["期中報告", "期末報告"]
-  }
-}
+python -m pytest tests/
 ```
 
 ---
 
-## 🧪 測試
+## 專案文件（Documentation）
 
-```bash
-npm test               # python -m unittest discover -s tests
-npm run validate       # 驗證 course_summaries.json 格式
-npm run verify-demo    # 驗證 Demo 頁與 Extension 的對應關係
-```
-
----
-
-## 📁 專案結構
-
-```text
-.
-├─ extension/        # Chrome Extension（MV3）
-│  ├─ manifest.json
-│  ├─ content.js     # 掃描課程列、注入摘要卡、比較與篩選
-│  ├─ popup.html/js  # 顯示狀態與重新掃描
-│  └─ data/          # 課程種子與摘要 JSON
-├─ demo/             # 本機 FAKE 選課頁與備援頁
-├─ tools/            # 資料轉檔、網址驗證、抓取、解析、合併工具
-├─ tests/            # 單元測試
-└─ docs/             # PRD、架構、資料格式、隱私、限制、展示腳本
-```
-
----
-
-## 🔒 隱私與限制
-
-- 不要求帳密、不登入校方系統、不讀取個人課表、成績或點名資料
-- 不爬 Dcard、PTT、歐趴糖評論，只產生 Google 搜尋連結
-- 有些公開課綱頁雖然回應正常，但內容不含可解析的課綱，請以 `tools/output/syllabus_url_check.json` 為準
-
-詳見 [docs/PRIVACY.md](docs/PRIVACY.md)、[docs/LIMITATIONS.md](docs/LIMITATIONS.md)。
-
----
-
-## 🔒 擴充功能的資安防護
-
-- Manifest 採用**最小權限**，移除未使用的儲存權限與廣泛主機權限。內容腳本只在 `localhost`、`127.0.0.1` 的展示頁載入。擴充功能封裝的摘要資料也只開放給本機 HTTP 來源。
-- **課綱連結**須符合中原官方課綱站的 HTTPS 來源。資料缺漏或網址不符時，使用依課號產生的官方預覽連結。評分比例轉成 HTML 前也會跳脫。
-
-7 項測試及 58 筆課程摘要比對通過。已在隔離的 Chromium 載入擴充功能，確認 58 筆摘要卡、課綱連結、課程比較，以及其他本機頁面不注入。展示請透過本機 HTTP 網址開啟。見 [Manifest V3 設定](extension/manifest.json)、[摘要呈現與連結檢查](extension/content.js)。
-
-## ❓ 常見錯誤
-
-| 狀況 | 解法 |
-|---|---|
-| `無法讀取 .xls` | 用 Excel 另存 CSV，或安裝 `xlrd` |
-| 按鈕沒出現 | 確認 Extension 已載入，且網址是 `http://localhost:8765/demo/fake_selection_system.html` |
-| 摘要顯示「尚未解析」 | 課綱 URL 未開放或 HTML 不含關鍵字，可用 `manual_overrides.json` 補正 |
-
----
-
-## 📚 文件
-
-- 專題文件：[作品構想書](AI幫你監作品構想書.pdf)、[簡報](中原AI幫你監簡報.pdf)、未來成果報告書（`AI幫你監未來成果報告書V2.docx`）
-- 產品與技術：[PRD](docs/PRD.md)、[架構](docs/ARCHITECTURE.md)、[資料格式](docs/DATA_SCHEMA.md)、[驗證計畫](docs/VERIFICATION_PLAN.md)
-- 展示：[使用教學](docs/USER_GUIDE.md)、[展示腳本](docs/DEMO_SCRIPT.md)
+- [架構說明](docs/ARCHITECTURE.md) · [資料結構](docs/DATA_SCHEMA.md) · [隱私聲明](docs/PRIVACY.md)
+- [已知限制](docs/LIMITATIONS.md) · [驗證計畫](docs/VERIFICATION_PLAN.md) · [使用指南](docs/USER_GUIDE.md)
